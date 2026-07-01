@@ -1,0 +1,284 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Dashboard - FinTrack Pro</title>
+    
+    <!-- Route Guarding System -->
+    <script src="auth.js"></script>
+    <script>
+        // true = this is a protected dashboard page, redirects to login.html if not authenticated
+        checkAuth(true);
+    </script>
+
+    <!-- Styles & Icons -->
+    <link rel="stylesheet" href="styles.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    
+    <!-- Chart.js Visualization CDN -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+</head>
+<body>
+    <div class="app-container">
+        <!-- Sidebar Navigation -->
+        <aside class="sidebar">
+            <div class="sidebar-top">
+                <div class="logo">
+                    <i class="fa-solid fa-layer-group"></i>
+                    <div>
+                        <h2>FinTrack Pro</h2>
+                        <p>Personal Finance</p>
+                    </div>
+                </div>
+
+                <nav class="nav-menu">
+                    <a href="#" class="nav-item active" data-target="dashboard-view">
+                        <i class="fa-solid fa-border-all"></i> Dashboard
+                    </a>
+                    <a href="#" class="nav-item" data-target="settings-view">
+                        <i class="fa-solid fa-gear"></i> Settings
+                    </a>
+                </nav>
+
+                <button class="add-btn" id="openAddModalBtn">
+                    <i class="fa-solid fa-plus"></i> Add Transaction
+                </button>
+            </div>
+
+            <div class="sidebar-footer">
+                <button class="logout-btn" id="logoutBtn">
+                    <i class="fa-solid fa-right-from-bracket"></i> Logout
+                </button>
+            </div>
+        </aside>
+
+        <!-- Main App Content Space -->
+        <main class="main-content">
+            <!-- Header bar -->
+            <header class="topbar">
+                <div class="user-actions">
+                    <div class="user-profile">
+                        <div class="user-info">
+                            <span class="name" id="topbarName">User</span>
+                        </div>
+                    </div>
+                </div>
+            </header>
+
+            <!-- Dashboard View Section -->
+            <div id="dashboard-view" class="view-section active">
+                <div class="page-header">
+                    <div>
+                        <h1>Financial Overview</h1>
+                        <p>Track, manage, and optimize your transactions in real time.</p>
+                    </div>
+                </div>
+
+                <!-- 4 Statistics Summary Cards -->
+                <div class="overview-cards">
+                    <div class="stat-card">
+                        <div class="card-icon bg-indigo"><i class="fa-solid fa-building-columns"></i></div>
+                        <p>Current Balance</p>
+                        <h3 id="displayBalance">$0.00</h3>
+                    </div>
+                    <div class="stat-card">
+                        <div class="card-icon bg-green"><i class="fa-solid fa-arrow-trend-up"></i></div>
+                        <p>Total Income</p>
+                        <h3 id="displayIncome" class="text-green">$0.00</h3>
+                    </div>
+                    <div class="stat-card">
+                        <div class="card-icon bg-red"><i class="fa-solid fa-arrow-trend-down"></i></div>
+                        <p>Total Expense</p>
+                        <h3 id="displayExpense" class="text-red">$0.00</h3>
+                    </div>
+                    <div class="stat-card">
+                        <div class="card-icon bg-indigo"><i class="fa-solid fa-piggy-bank"></i></div>
+                        <p>Total Transactions</p>
+                        <h3 id="displayCount">0</h3>
+                    </div>
+                </div>
+
+                <!-- Dashboard Layout Details -->
+                <div class="dashboard-grid">
+                    <!-- Dashboard Left (Chart & Table) -->
+                    <div class="grid-left">
+                        <!-- Chart View Card -->
+                        <div class="content-card">
+                            <div class="card-header">
+                                <h3>Cash Flow Analysis</h3>
+                            </div>
+                            <div class="chart-container">
+                                <canvas id="cashFlowChart"></canvas>
+                            </div>
+                        </div>
+
+                        <!-- Transactions History Table Card -->
+                        <div class="content-card">
+                            <div class="card-header">
+                                <h3>Transaction History</h3>
+                            </div>
+                            
+                            <div class="table-toolbar">
+                                <div class="search-wrapper">
+                                    <i class="fa-solid fa-magnifying-glass"></i>
+                                    <input type="text" id="searchInput" placeholder="Search description or category...">
+                                </div>
+                                <select id="typeFilter" class="filter-select">
+                                    <option value="all">All Types</option>
+                                    <option value="income">Income Only</option>
+                                    <option value="expense">Expense Only</option>
+                                </select>
+                            </div>
+
+                            <div class="table-responsive">
+                                <table>
+                                    <thead>
+                                        <tr>
+                                            <th>Date</th>
+                                            <th>Description</th>
+                                            <th>Category</th>
+                                            <th>Amount</th>
+                                            <th>Actions</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody id="transactionTableBody">
+                                        <!-- Dynamically generated rows -->
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Dashboard Right (Preferences Settings) -->
+                    <div class="grid-right">
+                        <div class="content-card">
+                            <div class="card-header">
+                                <h3>System Preferences</h3>
+                            </div>
+                            <div class="preference-list">
+                                <div class="preference-item">
+                                    <div class="preference-info">
+                                        <h4>Dark Theme</h4>
+                                        <p>Toggle dark display variables</p>
+                                    </div>
+                                    <label class="switch">
+                                        <input type="checkbox" id="darkModeToggle">
+                                        <span class="slider round"></span>
+                                    </label>
+                                </div>
+                            </div>
+                            <button id="resetDataBtn" class="btn-outline-danger mt-1">
+                                <i class="fa-solid fa-trash-can"></i> Reset All Data
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Settings View Section -->
+            <div id="settings-view" class="view-section">
+                <div class="page-header">
+                    <div>
+                        <h1>Account Settings</h1>
+                        <p>Configure your display profile details and transaction currency display.</p>
+                    </div>
+                </div>
+
+                <div class="dashboard-grid">
+                    <div class="grid-left">
+                        <div class="content-card">
+                            <div class="card-header">
+                                <h3>Profile Details</h3>
+                            </div>
+                            <form id="settingsForm" class="settings-form-container">
+                                <div class="form-row">
+                                    <div class="form-group">
+                                        <label for="settingName">Full Name</label>
+                                        <input type="text" id="settingName" required placeholder="Display name">
+                                    </div>
+                                    <div class="form-group">
+                                        <label for="settingCurrency">Preferred Currency</label>
+                                        <select id="settingCurrency" required>
+                                            <option value="$">USD ($)</option>
+                                            <option value="€">EUR (€)</option>
+                                            <option value="£">GBP (£)</option>
+                                            <option value="₹">INR (₹)</option>
+                                            <option value="¥">JPY (¥)</option>
+                                        </select>
+                                    </div>
+                                </div>
+                                <button type="submit" class="btn-primary btn-save-settings">
+                                    <i class="fa-solid fa-circle-check"></i> Save Changes
+                                </button>
+                            </form>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <!-- Add/Edit Modal Form Overlay -->
+    <div id="transactionModal" class="modal-overlay">
+        <div class="modal-card">
+            <div class="modal-header">
+                <h3 id="modalTitle">Add Transaction</h3>
+                <button class="close-modal-btn" id="closeModalBtn"><i class="fa-solid fa-xmark"></i></button>
+            </div>
+            
+            <form id="transactionForm">
+                <!-- Hidden Field to Track IDs for Edits -->
+                <input type="hidden" id="txId">
+
+                <div class="form-group">
+                    <label for="txType">Type</label>
+                    <select id="txType" required>
+                        <option value="expense">Expense</option>
+                        <option value="income">Income</option>
+                    </select>
+                </div>
+                
+                <div class="form-group">
+                    <label for="txDescription">Description</label>
+                    <input type="text" id="txDescription" placeholder="e.g. Salary, Utilities, Grocery" required>
+                </div>
+                
+                <div class="form-row">
+                    <div class="form-group">
+                        <label for="txAmount">Amount</label>
+                        <input type="number" id="txAmount" step="0.01" min="0.01" required placeholder="0.00">
+                    </div>
+                    <div class="form-group">
+                        <label for="txDate">Date</label>
+                        <input type="date" id="txDate" required>
+                    </div>
+                </div>
+                
+                <div class="form-group">
+                    <label for="txCategory">Category</label>
+                    <select id="txCategory" required>
+                        <option value="" disabled selected>Select category option</option>
+                        <option value="Food & Dining">Food & Dining</option>
+                        <option value="Shopping">Shopping</option>
+                        <option value="Recharge & Bills">Recharge & Bills</option>
+                        <option value="Petrol & Auto">Petrol & Auto</option>
+                        <option value="Utilities">Utilities</option>
+                        <option value="Salary">Salary</option>
+                        <option value="Entertainment">Entertainment</option>
+                        <option value="Other">Other</option>
+                    </select>
+                </div>
+
+                <button type="submit" class="btn-primary mt-1">
+                    <i class="fa-solid fa-floppy-disk"></i> Save Transaction
+                </button>
+            </form>
+        </div>
+    </div>
+
+    <!-- Interactive JS scripts -->
+    <script src="script.js"></script>
+</body>
+</html>
